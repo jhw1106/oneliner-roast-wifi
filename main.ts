@@ -35,13 +35,13 @@ const outPath = join(outDir, "entry.txt");
 // Write exactly the line, no trailing newline.
 writeFileSync(outPath, LINE, "utf8");
 
-// Read back and verify byte-for-byte.
-const written = readFileSync(outPath, "utf8");
-if (written !== LINE) {
+// Read back and verify byte-for-byte. Comparing raw buffers catches
+// encoding drift that a decoded string comparison would silently smooth
+// over, so the file on disk must equal the line's UTF-8 bytes exactly.
+const written = readFileSync(outPath);
+const wanted = Buffer.from(LINE, "utf8");
+if (written.length !== wanted.length || !written.equals(wanted)) {
   fail("verification failed: entry.txt does not match the line byte-for-byte");
-}
-if (Buffer.byteLength(written, "utf8") !== Buffer.byteLength(LINE, "utf8")) {
-  fail("verification failed: byte length mismatch");
 }
 
 console.log(`wrote ${outPath} (${chars.length} chars, ${Buffer.byteLength(LINE, "utf8")} bytes)`);
